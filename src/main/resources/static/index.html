@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexDesk — Agent Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0f14;
+            --surface: #0d0f14;
+            --border-color: #2b2f3a;
+            --sidebar-bg: transparent;
+            --sidebar-border: #2b2f3a;
+            --text-primary: #ffffff;
+            --text-secondary: #8c93a1;
+            
+            --accent: #2962ff;
+            --high-red: #f87171;
+            --med-yellow: #fbbf24;
+            --low-green: #4ade80;
+
+            --kafka-blue: #3b82f6;
+            --kafka-purple: #8b5cf6;
+            --kafka-green: #22c55e;
+            
+            --font-heading: 'Syne', sans-serif;
+            --font-mono: 'DM Mono', monospace;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f8f7f4;
+            --surface: #ffffff;
+            --border-color: #e5e3dc;
+            --sidebar-bg: #f0ede8;
+            --sidebar-border: #dedad2;
+            --text-primary: #1a1a18;
+            --text-secondary: #8a8880;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-heading);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* TOP NAV */
+        .top-nav {
+            height: 60px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            flex-shrink: 0;
+            transition: border-color 0.3s ease;
+        }
+
+        .logo {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .theme-toggle {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(128, 128, 128, 0.1);
+        }
+
+        .agent-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--low-green);
+        }
+
+        /* LAYOUT */
+        .layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 220px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--sidebar-border);
+            padding: 24px 0;
+            flex-shrink: 0;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .nav-links {
+            list-style: none;
+        }
+
+        .nav-links li {
+            padding: 12px 24px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links li svg {
+            width: 15px;
+            height: 15px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .nav-links li:hover {
+            color: var(--text-primary);
+            background-color: rgba(128, 128, 128, 0.1);
+        }
+
+        .nav-links li.active {
+            color: var(--text-primary);
+            border-left: 2px solid var(--text-primary);
+            background-color: rgba(128, 128, 128, 0.05);
+        }
+
+        /* MAIN CONTENT */
+        .content {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+            background-color: var(--bg-color);
+            transition: background-color 0.3s ease;
+        }
+
+        /* STATS ROW */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+        }
+
+        .stat-card {
+            border: 1px solid var(--border-color);
+            background-color: var(--surface);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+        }
+
+        .stat-label {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .stat-val-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            transition: transform 0.2s ease;
+        }
+
+        .stat-trend {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            margin-top: 4px;
+        }
+
+        .sparkline {
+            width: 60px;
+            height: 20px;
+            stroke-width: 2;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* TICKET LIST HEADER */
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            transition: border-color 0.3s ease;
+        }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            padding: 8px 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: border-color 0.3s ease, color 0.3s ease, background 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            color: var(--text-primary);
+            border-color: var(--text-primary);
+        }
+
+        .filter-btn.active {
+            background: var(--text-primary);
+            color: var(--bg-color);
+            border-color: var(--text-primary);
+        }
+
+        .new-ticket-btn {
+            background: transparent;
+            border: 1px solid var(--text-primary);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            padding: 8px 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .new-ticket-btn:hover {
+            background: var(--text-primary);
+            color: var(--bg-color);
+        }
+
+        /* TICKET LIST */
+        .ticket-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .ticket-row {
+            display: flex;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            background-color: var(--surface);
+            padding-right: 20px;
+            position: relative;
+            transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.3s ease;
+        }
+
+        .ticket-row:hover {
+            transform: translateX(-3px);
+        }
+
+        .ticket-row:hover .priority-bar {
+            filter: brightness(1.3);
+        }
+
+        .priority-bar {
+            width: 6px;
+            align-self: stretch;
+            background-color: var(--border-color);
+            transition: filter 0.2s ease;
+        }
+
+        .priority-bar.high { background-color: var(--high-red); }
+        .priority-bar.medium { background-color: var(--med-yellow); }
+        .priority-bar.low { background-color: var(--low-green); }
+
+        .ticket-info {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ticket-meta {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .prio-label {
+            font-size: 9px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .prio-label.high { color: var(--high-red); }
+        .prio-label.medium { color: var(--med-yellow); }
+        .prio-label.low { color: var(--low-green); }
+
+        .ticket-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .ticket-chips {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-chip {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border: 1px solid;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .status-chip.open { color: var(--high-red); border-color: var(--high-red); }
+        .status-chip.in_progress { color: var(--med-yellow); border-color: var(--med-yellow); }
+        .status-chip.resolved { color: var(--low-green); border-color: var(--low-green); }
+
+        .agent-info {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .agent-avatar {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            color: #fff;
+            border-radius: 50%;
+        }
+
+        .resolve-btn {
+            background: transparent;
+            border: 1px solid var(--text-primary);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            padding: 8px 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            min-width: 90px;
+        }
+
+        .resolve-btn:hover:not(:disabled) {
+            background: var(--text-primary);
+            color: var(--bg-color);
+        }
+
+        .resolve-btn:disabled {
+            border-color: var(--border-color);
+            color: var(--text-secondary);
+            background: transparent;
+            cursor: not-allowed;
+        }
+
+        /* RESOLVE ANIMATION */
+        @keyframes flash-green {
+            0% { background-color: var(--surface); }
+            20% { background-color: rgba(74, 222, 128, 0.15); }
+            100% { background-color: var(--surface); }
+        }
+        
+        .resolving-flash {
+            animation: flash-green 0.4s ease-out;
+        }
+
+        @keyframes scale-bump {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        .scale-anim {
+            animation: scale-bump 0.3s ease-out;
+        }
+
+        /* EMPTY STATE */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 0;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        .empty-state svg {
+            width: 60px;
+            height: 60px;
+            stroke: var(--border-color);
+            margin-bottom: 16px;
+        }
+        .empty-state h3 {
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .empty-state p {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+        }
+
+        /* SLIDE-IN PANEL */
+        .panel-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            z-index: 100;
+        }
+        .panel-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .side-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 320px;
+            height: 100vh;
+            background-color: #111318;
+            border-left: 1px solid #1e2130;
+            transform: translateX(100%);
+            transition: transform 0.25s ease;
+            z-index: 101;
+            display: flex;
+            flex-direction: column;
+        }
+        .side-panel.open {
+            transform: translateX(0);
+        }
+        .panel-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel-header h2 {
+            font-family: var(--font-heading);
+            font-size: 13px;
+            font-weight: 600;
+            color: #c4c0b8;
+            letter-spacing: 0.1em;
+        }
+        .close-btn {
+            background: transparent;
+            border: none;
+            color: #3d4057;
+            font-size: 1.5rem;
+            cursor: pointer;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .close-btn:hover {
+            color: #e8e6e0;
+        }
+        .panel-body {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex: 1;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .form-group label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: #3d4057;
+            text-transform: uppercase;
+        }
+        .form-group input, .form-group select {
+            background: #0d0f14;
+            border: 1px solid #252836;
+            color: #e8e6e0;
+            padding: 10px;
+            font-family: var(--font-heading);
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #4ade8066;
+        }
+        .form-group select option {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+        }
+        .submit-btn {
+            background: #0d0f14;
+            color: #4ade80;
+            border: 1px solid #4ade8055;
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: auto;
+            margin-bottom: 24px;
+            margin-left: 24px;
+            margin-right: 24px;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .submit-btn:hover {
+            background: #0f2318;
+            border-color: #4ade80;
+        }
+
+        /* KAFKA STRIP */
+        .kafka-strip {
+            height: 50px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            background-color: var(--sidebar-bg);
+            flex-shrink: 0;
+            overflow: hidden;
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+        }
+
+        .kafka-header {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            padding: 0 20px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 100%;
+            flex-shrink: 0;
+        }
+
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--low-green);
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .kafka-events {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 20px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .event-chip {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            border: 1px solid;
+            padding: 4px 8px;
+            white-space: nowrap;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .event-chip.created { color: var(--kafka-blue); border-color: var(--kafka-blue); }
+        .event-chip.assigned { color: var(--kafka-purple); border-color: var(--kafka-purple); }
+        .event-chip.resolved { color: var(--kafka-green); border-color: var(--kafka-green); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="logo">NexDesk</div>
+        <div class="nav-right">
+            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle Theme">
+                <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+            <div class="agent-status">
+                <span class="status-dot"></span>
+                <span class="agent-name">SYSADMIN</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <ul class="nav-links">
+                <li class="active">
+                    <svg viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+                    MY QUEUE
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                    ALL TICKETS
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    RESOLVED
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                    KAFKA TOPICS
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    TEAM
+                </li>
+            </ul>
+        </aside>
+
+        <main class="content">
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">OPEN TICKETS</div>
+                    <div class="stat-val-container">
+                        <div class="stat-value" id="stat-open">3</div>
+                        <svg class="sparkline" viewBox="0 0 60 20"><polyline points="0,15 15,10 30,12 45,5 60,8" stroke="var(--med-yellow)"/></svg>
+                    </div>
+                    <div class="stat-trend" style="color: var(--med-yellow);">↑ 2 since yesterday</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">IN PROGRESS</div>
+                    <div class="stat-val-container">
+                        <div class="stat-value" id="stat-progress">2</div>
+                        <svg class="sparkline" viewBox="0 0 60 20"><polyline points="0,10 15,12 30,8 45,10 60,10" stroke="var(--text-secondary)"/></svg>
+                    </div>
+                    <div class="stat-trend" style="color: var(--text-secondary);">same as yesterday</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">RESOLVED TODAY</div>
+                    <div class="stat-val-container">
+                        <div class="stat-value" id="stat-resolved">0</div>
+                        <svg class="sparkline" viewBox="0 0 60 20"><polyline points="0,18 15,15 30,10 45,5 60,2" stroke="var(--low-green)"/></svg>
+                    </div>
+                    <div class="stat-trend" style="color: var(--low-green);">updating live</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">AVG RESPONSE TIME</div>
+                    <div class="stat-val-container">
+                        <div class="stat-value">12m</div>
+                        <svg class="sparkline" viewBox="0 0 60 20"><polyline points="0,5 15,8 30,12 45,15 60,18" stroke="var(--low-green)"/></svg>
+                    </div>
+                    <div class="stat-trend" style="color: var(--low-green);">↓ 3m improvement</div>
+                </div>
+            </div>
+            
+            <div class="list-header">
+                <div class="filters">
+                    <button class="filter-btn active" data-filter="ALL">ALL</button>
+                    <button class="filter-btn" data-filter="OPEN">OPEN</button>
+                    <button class="filter-btn" data-filter="IN_PROGRESS">IN PROGRESS</button>
+                    <button class="filter-btn" data-filter="RESOLVED">RESOLVED</button>
+                </div>
+                <button class="new-ticket-btn" id="new-ticket-btn">+ NEW TICKET</button>
+            </div>
+
+            <div class="ticket-list" id="ticket-list">
+                <!-- JS injected tickets -->
+            </div>
+        </main>
+    </div>
+    
+    <div class="kafka-strip">
+        <div class="kafka-header">
+            <span class="live-dot"></span> KAFKA LIVE
+        </div>
+        <div class="kafka-events" id="kafka-events">
+            <!-- JS injected events -->
+        </div>
+    </div>
+
+    <!-- NEW TICKET PANEL -->
+    <div class="panel-overlay" id="panel-overlay"></div>
+    <div class="side-panel" id="side-panel">
+        <div class="panel-header">
+            <h2>NEW TICKET</h2>
+            <button class="close-btn" id="close-panel-btn">✕</button>
+        </div>
+        <div class="panel-body">
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="t-title" placeholder="Short description" />
+            </div>
+            <div class="form-group">
+                <label>Customer Name</label>
+                <input type="text" id="t-customer" placeholder="Jane Doe" />
+            </div>
+            <div class="form-group">
+                <label>Priority</label>
+                <select id="t-priority">
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Assign Agent</label>
+                <select id="t-agent">
+                    <option value="Rahul S.">Rahul S.</option>
+                    <option value="Priya M.">Priya M.</option>
+                    <option value="Diutimaya M.">Diutimaya M.</option>
+                    <option value="Arjun K.">Arjun K.</option>
+                    <option value="Sneha R.">Sneha R.</option>
+                </select>
+            </div>
+        </div>
+        <button class="submit-btn" id="submit-ticket-btn">CREATE TICKET</button>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Theme Logic
+            const themeToggleBtn = document.getElementById("theme-toggle");
+            const themeIcon = document.getElementById("theme-icon");
+            const htmlEl = document.documentElement;
+            
+            const moonSvg = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+            const sunSvg = `<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>`;
+
+            const savedTheme = localStorage.getItem("theme") || "dark";
+            htmlEl.setAttribute("data-theme", savedTheme);
+            themeIcon.innerHTML = savedTheme === "dark" ? moonSvg : sunSvg;
+
+            themeToggleBtn.addEventListener("click", () => {
+                const currentTheme = htmlEl.getAttribute("data-theme");
+                const newTheme = currentTheme === "dark" ? "light" : "dark";
+                htmlEl.setAttribute("data-theme", newTheme);
+                localStorage.setItem("theme", newTheme);
+                themeIcon.innerHTML = newTheme === "dark" ? moonSvg : sunSvg;
+            });
+
+            // Agent Colors Map
+            const agentColors = {
+                "Rahul S.": "#3b4fd8",
+                "Priya M.": "#7c3aed",
+                "Diutimaya M.": "#0d9488",
+                "Arjun K.": "#b45309",
+                "Sneha R.": "#be185d"
+            };
+
+            // Hardcoded initial data
+            const tickets = [
+                { id: "TCK-1001", title: "Payment gateway timeout", priority: "HIGH", status: "OPEN", agent: "Rahul S.", time: "10:23 AM" },
+                { id: "TCK-1002", title: "Login OTP not received", priority: "HIGH", status: "IN_PROGRESS", agent: "Priya M.", time: "10:45 AM" },
+                { id: "TCK-1003", title: "Refund not processed after 7 days", priority: "MEDIUM", status: "OPEN", agent: "Diutimaya M.", time: "11:05 AM" },
+                { id: "TCK-1004", title: "App crash on Android 14", priority: "MEDIUM", status: "IN_PROGRESS", agent: "Arjun K.", time: "11:30 AM" },
+                { id: "TCK-1005", title: "Wrong item delivered", priority: "LOW", status: "OPEN", agent: "Sneha R.", time: "12:15 PM" }
+            ];
+
+            let currentFilter = "ALL";
+            let resolvedCount = 0;
+            let ticketCounter = 1006;
+
+            const ticketListEl = document.getElementById("ticket-list");
+            const kafkaEventsEl = document.getElementById("kafka-events");
+            
+            const statOpenEl = document.getElementById("stat-open");
+            const statProgressEl = document.getElementById("stat-progress");
+            const statResolvedEl = document.getElementById("stat-resolved");
+
+            // Init Pre-existing Kafka Events
+            addKafkaEvent("ticket-created: TCK-1004", "created");
+            addKafkaEvent("ticket-assigned: TCK-1004 → Arjun K.", "assigned");
+
+            renderTickets();
+            updateStats();
+
+            // Sidebar Listeners
+            const navLinks = document.querySelectorAll(".nav-links li");
+            const statsRow = document.querySelector(".stats-row");
+            const listHeader = document.querySelector(".list-header");
+            
+            navLinks.forEach(link => {
+                link.addEventListener("click", (e) => {
+                    navLinks.forEach(l => l.classList.remove("active"));
+                    e.currentTarget.classList.add("active");
+                    
+                    const text = e.currentTarget.textContent.toUpperCase();
+                    
+                    if (text.includes("MY QUEUE") || text.includes("ALL TICKETS") || text.includes("RESOLVED")) {
+                        statsRow.style.display = "grid";
+                        listHeader.style.display = "flex";
+                        
+                        if (text.includes("RESOLVED")) {
+                            document.querySelector('.filter-btn[data-filter="RESOLVED"]').click();
+                        } else {
+                            document.querySelector('.filter-btn[data-filter="ALL"]').click();
+                        }
+                    } else {
+                        statsRow.style.display = "none";
+                        listHeader.style.display = "none";
+                        const viewName = text.includes("TEAM") ? "Team" : "Kafka Topics";
+                        ticketListEl.innerHTML = `
+                            <div class="empty-state">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                                <h3>${viewName} View</h3>
+                                <p>This feature is currently under development.</p>
+                            </div>
+                        `;
+                    }
+                });
+            });
+
+            // Filter Listeners
+            const filterBtns = document.querySelectorAll(".filter-btn");
+            filterBtns.forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    filterBtns.forEach(b => b.classList.remove("active"));
+                    e.target.classList.add("active");
+                    currentFilter = e.target.getAttribute("data-filter");
+                    renderTickets();
+                });
+            });
+
+            function renderTickets() {
+                ticketListEl.innerHTML = "";
+
+                const filtered = tickets.filter(t => {
+                    if (currentFilter === "ALL") return true;
+                    return t.status === currentFilter;
+                });
+
+                if (filtered.length === 0 && currentFilter === "RESOLVED") {
+                    ticketListEl.innerHTML = `
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                            <h3>No resolved tickets yet</h3>
+                            <p>Resolved tickets will appear here</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                filtered.forEach(ticket => {
+                    const row = document.createElement("div");
+                    row.className = "ticket-row";
+                    row.id = `row-${ticket.id}`;
+
+                    const priorityClass = ticket.priority.toLowerCase();
+                    const prioLabel = ticket.priority === 'MEDIUM' ? 'MED' : ticket.priority;
+                    
+                    const statusClass = ticket.status.toLowerCase();
+                    let statusText = ticket.status.replace("_", " ");
+                    
+                    const initials = ticket.agent.split(" ").map(n => n[0]).join("");
+                    const avatarColor = agentColors[ticket.agent] || "#2b2f3a";
+
+                    row.innerHTML = `
+                        <div class="priority-bar ${priorityClass}" id="pbar-${ticket.id}"></div>
+                        <div class="ticket-info">
+                            <div class="ticket-meta">
+                                ${ticket.id} • Customer • ${ticket.time}
+                                <span class="prio-label ${priorityClass}">● ${prioLabel}</span>
+                            </div>
+                            <div class="ticket-title">${ticket.title}</div>
+                        </div>
+                        <div class="ticket-chips">
+                            <div class="status-chip ${statusClass}" id="chip-${ticket.id}">${statusText}</div>
+                            <div class="agent-info">
+                                <div class="agent-avatar" style="background-color: ${avatarColor}">${initials}</div>
+                                ${ticket.agent}
+                            </div>
+                            <button class="resolve-btn" id="btn-${ticket.id}" data-id="${ticket.id}" ${ticket.status === 'RESOLVED' ? 'disabled' : ''}>
+                                ${ticket.status === 'RESOLVED' ? '✓ DONE' : 'RESOLVE'}
+                            </button>
+                        </div>
+                    `;
+
+                    ticketListEl.appendChild(row);
+                });
+
+                const resolveBtns = document.querySelectorAll(".resolve-btn");
+                resolveBtns.forEach(btn => {
+                    btn.addEventListener("click", (e) => {
+                        const id = e.target.getAttribute("data-id");
+                        handleResolve(id);
+                    });
+                });
+            }
+
+            function handleResolve(id) {
+                const ticketIndex = tickets.findIndex(t => t.id === id);
+                if (ticketIndex === -1) return;
+
+                const row = document.getElementById(`row-${id}`);
+                const btn = document.getElementById(`btn-${id}`);
+                const chip = document.getElementById(`chip-${id}`);
+
+                // Visual flash
+                row.classList.add("resolving-flash");
+                setTimeout(() => {
+                    row.classList.remove("resolving-flash");
+                    
+                    // Update data
+                    tickets[ticketIndex].status = "RESOLVED";
+                    resolvedCount++;
+                    
+                    // Apply styles inline for transition
+                    chip.className = "status-chip resolved";
+                    chip.textContent = "RESOLVED";
+                    btn.textContent = "✓ DONE";
+                    btn.disabled = true;
+                    
+                    // Re-evaluate filter logic if needed
+                    if (currentFilter !== "ALL" && currentFilter !== "RESOLVED") {
+                        setTimeout(renderTickets, 300); // Wait a bit then remove
+                    }
+                    
+                    updateStats();
+                    addKafkaEvent(`ticket-resolved: ${id}`, "resolved");
+                    
+                    // Scale animation on resolved stat
+                    statResolvedEl.classList.remove("scale-anim");
+                    void statResolvedEl.offsetWidth; // trigger reflow
+                    statResolvedEl.classList.add("scale-anim");
+                }, 400);
+            }
+
+            function updateStats() {
+                const openCount = tickets.filter(t => t.status === "OPEN").length;
+                const progCount = tickets.filter(t => t.status === "IN_PROGRESS").length;
+
+                statOpenEl.textContent = openCount;
+                statProgressEl.textContent = progCount;
+                statResolvedEl.textContent = resolvedCount;
+            }
+
+            function addKafkaEvent(text, type) {
+                const chip = document.createElement("div");
+                chip.className = `event-chip ${type}`;
+                chip.textContent = text;
+                
+                kafkaEventsEl.insertBefore(chip, kafkaEventsEl.firstChild);
+                
+                if (kafkaEventsEl.children.length > 6) {
+                    kafkaEventsEl.removeChild(kafkaEventsEl.lastChild);
+                }
+            }
+
+            // Panel Logic
+            const newTicketBtn = document.getElementById("new-ticket-btn");
+            const closePanelBtn = document.getElementById("close-panel-btn");
+            const overlay = document.getElementById("panel-overlay");
+            const panel = document.getElementById("side-panel");
+            const submitTicketBtn = document.getElementById("submit-ticket-btn");
+
+            function openPanel() {
+                overlay.classList.add("open");
+                panel.classList.add("open");
+            }
+
+            function closePanel() {
+                overlay.classList.remove("open");
+                panel.classList.remove("open");
+                document.getElementById("t-title").value = "";
+                document.getElementById("t-customer").value = "";
+            }
+
+            newTicketBtn.addEventListener("click", openPanel);
+            closePanelBtn.addEventListener("click", closePanel);
+            overlay.addEventListener("click", closePanel);
+
+            submitTicketBtn.addEventListener("click", () => {
+                const title = document.getElementById("t-title").value || "New Ticket Request";
+                const priority = document.getElementById("t-priority").value;
+                const agent = document.getElementById("t-agent").value;
+                
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const newId = `TCK-${ticketCounter++}`;
+
+                const newTicket = {
+                    id: newId,
+                    title: title,
+                    priority: priority,
+                    status: "OPEN",
+                    agent: agent,
+                    time: timeStr
+                };
+
+                tickets.unshift(newTicket); // add to top
+                closePanel();
+                renderTickets();
+                updateStats();
+                
+                addKafkaEvent(`ticket-created: ${newId}`, "created");
+                setTimeout(() => {
+                    addKafkaEvent(`ticket-assigned: ${newId} → ${agent}`, "assigned");
+                }, 800);
+            });
+        });
+    </script>
+</body>
+</html>
